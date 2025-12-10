@@ -210,10 +210,7 @@
       "isVerified": true,
       "isDisabled": true,
       "isDeleted": false,
-      "sessions": [
-        1765368291714,
-        1765369752847
-      ]
+      "sessions": []
     }
   ]
 }

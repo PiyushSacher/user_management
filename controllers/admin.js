@@ -43,8 +43,6 @@ const adminLogin = async (req, res) => {
     });
 
     fs.writeFileSync(filePath, JSON.stringify(realData, null, 2));
-
-    res.cookie("token", token, { httpOnly: true, maxAge: 1000 * 60 * 60 });
     res.json({ message: "Admin login successful", token });
 };
 
@@ -140,7 +138,6 @@ const adminUpdate = async (req, res) => {
                 id: upduser.id,
                 username: upduser.username,
                 email: upduser.email,
-                token: upduser.token
             }
         })
     } catch (err) {
@@ -176,7 +173,7 @@ const getUserById = async (req, res) => {
     try {
         const id = req.params.id;
         console.log(id);
-        if (!id) res.status(404).json({ message: "Please provide the id whose data you want to find" });
+        if (!id) return res.status(404).json({ message: "Please provide the id whose data you want to find" });
         const data = fs.readFileSync(userPath,"utf-8");
         const realData = JSON.parse(data);
 
@@ -239,7 +236,7 @@ const disableUser=async(req,res)=>{
                 id: disableUser.id,
                 username: disableUser.username,
                 email: disableUser.email,
-                disabled: disableUser.disabled
+                disabled: disableUser.isDisabled
             }
         });
     }
@@ -248,4 +245,36 @@ const disableUser=async(req,res)=>{
     }
 }
 
-module.exports = { adminLogin, adminRegister, adminLogout, adminUpdate, profile, getAllUsers, getUserById ,disableUser};
+const forceLogOut=async(req,res)=>{
+    try{
+        const uid = req.params.uid;
+        if (!uid) {
+            return res.status(400).json({ message:"Please provide a user ID to force Log Out"});
+        }
+        const data = fs.readFileSync(userPath, "utf-8");
+        const realData = JSON.parse(data);
+        const forceLogOutUser = realData.users.find(user=>user.id==uid);
+        if (!forceLogOutUser) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        if(!forceLogOutUser.sessions|| forceLogOutUser.sessions.length===0){
+            return res.status(200).json({
+                message: "User has no active sessions"
+            });
+        }
+
+        forceLogOutUser.sessions=[];
+
+        fs.writeFileSync(userPath, JSON.stringify(realData, null, 2));
+
+        return res.json({
+            message: "User forcefully loggedout successfully",
+        });
+
+    }catch(err){
+        return res.status(500).json({ message: "Some error occurred" })
+    }
+}
+
+module.exports = { adminLogin, adminRegister, adminLogout, adminUpdate, profile, getAllUsers, getUserById ,disableUser,forceLogOut};
